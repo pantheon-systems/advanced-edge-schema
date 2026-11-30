@@ -1,0 +1,142 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/pantheon-systems/advanced-edge-schema/main/v1.json",
+  "title": "pantheon-edge.yml",
+  "description": "Advanced Edge configuration for one site environment.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "geolocation_header": {
+      "type": "boolean",
+      "description": "Inject the Pantheon-Geo request header into origin requests."
+    },
+    "rate_limit": {
+      "type": "object",
+      "description": "Rate limiting for this site environment. Absent means not rate limited.",
+      "additionalProperties": false,
+      "required": [
+        "criteria",
+        "tier"
+      ],
+      "properties": {
+        "criteria": {
+          "type": "string",
+          "description": "What the limiter keys on.",
+          "enum": [
+            "ip",
+            "ja4"
+          ]
+        },
+        "tier": {
+          "type": "string",
+          "description": "Which rate limiting binding applies. noop is deliberately unlimited.",
+          "enum": [
+            "relaxed",
+            "standard",
+            "strict",
+            "extreme",
+            "noop"
+          ]
+        },
+        "penalty_seconds": {
+          "type": "integer",
+          "description": "How long a caught client stays penalised. Omitted means the platform default — 120s, or 60s for extreme. Omitted and 0 differ.",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "fingerprint_missing_policy": {
+          "type": "string",
+          "description": "What to do when the request has no ja4 fingerprint. Omitted behaves as skip.",
+          "enum": [
+            "skip",
+            "fallback_ip",
+            "block"
+          ]
+        }
+      },
+      "dependentSchemas": {
+        "fingerprint_missing_policy": {
+          "description": "Only the ja4 criteria reads a fingerprint. Setting the policy beside ip would read as protection against fingerprint-less requests that nothing applies.",
+          "properties": {
+            "criteria": {
+              "const": "ja4"
+            }
+          }
+        },
+        "penalty_seconds": {
+          "description": "The noop tier selects no binding, so it has nothing to penalise.",
+          "properties": {
+            "tier": {
+              "enum": [
+                "relaxed",
+                "standard",
+                "strict",
+                "extreme"
+              ]
+            }
+          }
+        }
+      },
+      "allOf": [
+        {
+          "description": "relaxed selects a binding with period 60s, which a non-zero penalty must outlast.",
+          "if": {
+            "properties": {
+              "tier": {
+                "const": "relaxed"
+              }
+            },
+            "required": [
+              "tier"
+            ]
+          },
+          "then": {
+            "properties": {
+              "penalty_seconds": {
+                "anyOf": [
+                  {
+                    "const": 0
+                  },
+                  {
+                    "exclusiveMinimum": 60
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "description": "standard, strict and extreme select bindings with period 10s.",
+          "if": {
+            "properties": {
+              "tier": {
+                "enum": [
+                  "standard",
+                  "strict",
+                  "extreme"
+                ]
+              }
+            },
+            "required": [
+              "tier"
+            ]
+          },
+          "then": {
+            "properties": {
+              "penalty_seconds": {
+                "anyOf": [
+                  {
+                    "const": 0
+                  },
+                  {
+                    "exclusiveMinimum": 10
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}
