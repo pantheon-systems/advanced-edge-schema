@@ -1,0 +1,1104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/pantheon-systems/advanced-edge-schema/main/v1.json",
+  "title": "pantheon-edge.yml",
+  "description": "Advanced Edge configuration for one site environment.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "geolocation_header": {
+      "type": "boolean",
+      "description": "Inject the Pantheon-Geo request header into origin requests."
+    },
+    "device_detection": {
+      "type": "boolean",
+      "description": "Inject the Pantheon-Device-Type request header (mobile, tablet or desktop) into origin requests."
+    },
+    "rate_limit": {
+      "type": "object",
+      "description": "Rate limiting for this site environment. Absent means not rate limited.",
+      "additionalProperties": false,
+      "required": [
+        "criteria",
+        "tier"
+      ],
+      "properties": {
+        "criteria": {
+          "type": "string",
+          "description": "What the limiter keys on.",
+          "enum": [
+            "ip",
+            "ja4"
+          ]
+        },
+        "tier": {
+          "type": "string",
+          "description": "Which rate limiting binding applies. noop is deliberately unlimited.",
+          "enum": [
+            "relaxed",
+            "standard",
+            "strict",
+            "extreme",
+            "noop"
+          ]
+        },
+        "penalty_seconds": {
+          "type": "integer",
+          "description": "How long a caught client stays penalised. Omitted means the platform default — 120s, or 60s for extreme. Omitted and 0 differ.",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "fingerprint_missing_policy": {
+          "type": "string",
+          "description": "What to do when the request has no ja4 fingerprint. Omitted behaves as skip.",
+          "enum": [
+            "skip",
+            "fallback_ip",
+            "block"
+          ]
+        }
+      },
+      "dependentSchemas": {
+        "fingerprint_missing_policy": {
+          "description": "Only the ja4 criteria reads a fingerprint. Setting the policy beside ip would read as protection against fingerprint-less requests that nothing applies.",
+          "properties": {
+            "criteria": {
+              "const": "ja4"
+            }
+          }
+        },
+        "penalty_seconds": {
+          "description": "The noop tier selects no binding, so it has nothing to penalise.",
+          "properties": {
+            "tier": {
+              "enum": [
+                "relaxed",
+                "standard",
+                "strict",
+                "extreme"
+              ]
+            }
+          }
+        }
+      },
+      "allOf": [
+        {
+          "description": "relaxed selects a binding with period 60s, which a non-zero penalty must outlast.",
+          "if": {
+            "properties": {
+              "tier": {
+                "const": "relaxed"
+              }
+            },
+            "required": [
+              "tier"
+            ]
+          },
+          "then": {
+            "properties": {
+              "penalty_seconds": {
+                "anyOf": [
+                  {
+                    "const": 0
+                  },
+                  {
+                    "exclusiveMinimum": 60
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "description": "standard, strict and extreme select bindings with period 10s.",
+          "if": {
+            "properties": {
+              "tier": {
+                "enum": [
+                  "standard",
+                  "strict",
+                  "extreme"
+                ]
+              }
+            },
+            "required": [
+              "tier"
+            ]
+          },
+          "then": {
+            "properties": {
+              "penalty_seconds": {
+                "anyOf": [
+                  {
+                    "const": 0
+                  },
+                  {
+                    "exclusiveMinimum": 10
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    "headers": {
+      "type": "object",
+      "description": "Header rules for this site environment.",
+      "additionalProperties": false,
+      "properties": {
+        "response": {
+          "type": "object",
+          "description": "Tier 1 response headers, static values only. Any header not listed here is unsupported.",
+          "additionalProperties": false,
+          "properties": {
+            "x_frame_options": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "value"
+              ],
+              "properties": {
+                "value": {
+                  "$ref": "#/$defs/x_frame_options"
+                },
+                "override_origin": {
+                  "$ref": "#/$defs/override_origin"
+                }
+              }
+            },
+            "x_content_type_options": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "value"
+              ],
+              "properties": {
+                "value": {
+                  "$ref": "#/$defs/x_content_type_options"
+                },
+                "override_origin": {
+                  "$ref": "#/$defs/override_origin"
+                }
+              }
+            },
+            "referrer_policy": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "value"
+              ],
+              "properties": {
+                "value": {
+                  "$ref": "#/$defs/referrer_policy"
+                },
+                "override_origin": {
+                  "$ref": "#/$defs/override_origin"
+                }
+              }
+            },
+            "x_xss_protection": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "value"
+              ],
+              "properties": {
+                "value": {
+                  "$ref": "#/$defs/x_xss_protection"
+                },
+                "override_origin": {
+                  "$ref": "#/$defs/override_origin"
+                }
+              }
+            },
+            "content_security_policy": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "value"
+              ],
+              "properties": {
+                "value": {
+                  "$ref": "#/$defs/content_security_policy"
+                },
+                "override_origin": {
+                  "$ref": "#/$defs/override_origin"
+                }
+              }
+            },
+            "content_security_policy_report_only": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "value"
+              ],
+              "properties": {
+                "value": {
+                  "$ref": "#/$defs/content_security_policy_report_only"
+                },
+                "override_origin": {
+                  "$ref": "#/$defs/override_origin"
+                }
+              }
+            },
+            "permissions_policy": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "value"
+              ],
+              "properties": {
+                "value": {
+                  "$ref": "#/$defs/permissions_policy"
+                },
+                "override_origin": {
+                  "$ref": "#/$defs/override_origin"
+                }
+              }
+            },
+            "x_robots_tag": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "value"
+              ],
+              "properties": {
+                "value": {
+                  "$ref": "#/$defs/x_robots_tag"
+                },
+                "override_origin": {
+                  "$ref": "#/$defs/override_origin"
+                }
+              }
+            },
+            "access_control_allow_origin": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "value"
+              ],
+              "properties": {
+                "value": {
+                  "$ref": "#/$defs/access_control_allow_origin"
+                },
+                "override_origin": {
+                  "$ref": "#/$defs/override_origin"
+                }
+              }
+            },
+            "access_control_allow_methods": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "value"
+              ],
+              "properties": {
+                "value": {
+                  "$ref": "#/$defs/access_control_allow_methods"
+                },
+                "override_origin": {
+                  "$ref": "#/$defs/override_origin"
+                }
+              }
+            },
+            "access_control_allow_headers": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "value"
+              ],
+              "properties": {
+                "value": {
+                  "$ref": "#/$defs/access_control_allow_headers"
+                },
+                "override_origin": {
+                  "$ref": "#/$defs/override_origin"
+                }
+              }
+            },
+            "access_control_allow_credentials": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "value"
+              ],
+              "properties": {
+                "value": {
+                  "$ref": "#/$defs/access_control_allow_credentials"
+                },
+                "override_origin": {
+                  "$ref": "#/$defs/override_origin"
+                }
+              }
+            }
+          },
+          "if": {
+            "description": "A wildcard origin beside a credentials rule.",
+            "required": [
+              "access_control_allow_origin",
+              "access_control_allow_credentials"
+            ],
+            "properties": {
+              "access_control_allow_origin": {
+                "properties": {
+                  "value": {
+                    "const": "*"
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "description": "Browsers refuse a credentialed response that allows every origin, so credentials cannot be combined with access_control_allow_origin \"*\".",
+            "properties": {
+              "access_control_allow_credentials": false
+            }
+          }
+        }
+      }
+    },
+    "canonical_hosts": {
+      "type": "array",
+      "description": "Canonical hosts, each with the aliases folded to it before matching redirects and masking. A rule without match.host applies to every canonical host.",
+      "minItems": 1,
+      "maxItems": 100,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/canonical_host"
+      }
+    },
+    "redirects": {
+      "type": "object",
+      "description": "Edge redirects for this site environment. Absent means none.",
+      "additionalProperties": false,
+      "required": [
+        "rules"
+      ],
+      "properties": {
+        "case_insensitive": {
+          "type": "boolean",
+          "description": "Match paths case-insensitively. Omitted means case-sensitive."
+        },
+        "rules": {
+          "type": "array",
+          "description": "Redirect rules. Among different hosts and paths, the most specific match wins, regardless of order. Rules that come down to the same geo, host and path collide, and the first listed wins: a rule without a host spans every canonical host, a rule on an alias host counts as one on its canonical host, and with case_insensitive paths that differ only in case are the same path.",
+          "minItems": 1,
+          "maxItems": 10000,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/redirect_rule"
+          }
+        }
+      }
+    },
+    "masking": {
+      "type": "object",
+      "description": "Domain masking for this site environment: proxy matched requests to another origin, visitor URL unchanged. Absent means none.",
+      "additionalProperties": false,
+      "required": [
+        "rules"
+      ],
+      "properties": {
+        "case_insensitive": {
+          "type": "boolean",
+          "description": "Match paths case-insensitively. Omitted means case-sensitive."
+        },
+        "rules": {
+          "type": "array",
+          "description": "Masking rules. Among different hosts and paths, the most specific match wins, regardless of order. Rules that come down to the same host and path collide, and the first listed wins: a rule without a host spans every canonical host, a rule on an alias host counts as one on its canonical host, and with case_insensitive paths that differ only in case are the same path.",
+          "minItems": 1,
+          "maxItems": 10000,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/masking_rule"
+          }
+        }
+      }
+    }
+  },
+  "if": {
+    "not": {
+      "required": [
+        "canonical_hosts"
+      ]
+    }
+  },
+  "then": {
+    "description": "Without canonical hosts, a redirect rule needs its own host or path, and a masking rule its own host: a masking key always names one, so a path alone would have no host to apply to.",
+    "properties": {
+      "redirects": {
+        "properties": {
+          "rules": {
+            "items": {
+              "properties": {
+                "match": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "host"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "path"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "masking": {
+        "properties": {
+          "rules": {
+            "items": {
+              "properties": {
+                "match": {
+                  "required": [
+                    "host"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "override_origin": {
+      "type": "boolean",
+      "description": "true replaces a value the origin sent. Omitted or false means the origin wins: the edge sets the header only when the origin response lacks it."
+    },
+    "csp_policy": {
+      "type": "object",
+      "description": "A Content-Security-Policy as directive: sources, each source written exactly as in the header, keywords in single quotes (\"'self'\"). A directive without sources takes an empty list, e.g. upgrade-insecure-requests: []. AES writes the header as \"default-src 'self'; img-src 'self' data:\".",
+      "minProperties": 1,
+      "maxProperties": 64,
+      "propertyNames": {
+        "description": "A directive name: lowercase letters, digits and hyphens.",
+        "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+        "maxLength": 64
+      },
+      "additionalProperties": {
+        "type": "array",
+        "uniqueItems": true,
+        "maxItems": 256,
+        "items": {
+          "$ref": "#/$defs/csp_source"
+        }
+      }
+    },
+    "csp_source": {
+      "type": "string",
+      "description": "One source or token: visible ASCII without spaces, commas or semicolons.",
+      "minLength": 1,
+      "maxLength": 1024,
+      "pattern": "^[!-+\\--:<-~]+$",
+      "not": {
+        "description": "A keyword without its single quotes is read by browsers as a host name, e.g. self instead of 'self'.",
+        "enum": [
+          "self",
+          "none",
+          "unsafe-inline",
+          "unsafe-eval",
+          "strict-dynamic",
+          "unsafe-hashes",
+          "report-sample",
+          "wasm-unsafe-eval"
+        ]
+      }
+    },
+    "x_frame_options": {
+      "description": "Whether other sites may frame the page. ALLOW-FROM is deprecated and not offered.",
+      "enum": [
+        "DENY",
+        "SAMEORIGIN"
+      ]
+    },
+    "x_content_type_options": {
+      "description": "Stops MIME sniffing. nosniff is the only legal value.",
+      "const": "nosniff"
+    },
+    "referrer_policy": {
+      "description": "How much of the URL the Referer header carries. A single policy, not a fallback list.",
+      "enum": [
+        "no-referrer",
+        "no-referrer-when-downgrade",
+        "origin",
+        "origin-when-cross-origin",
+        "same-origin",
+        "strict-origin",
+        "strict-origin-when-cross-origin",
+        "unsafe-url"
+      ]
+    },
+    "x_xss_protection": {
+      "description": "Legacy XSS filter toggle: 0, 1, \"1; mode=block\" or \"1; report=<uri>\", where the URI is an absolute https URL or an absolute path. 0 or 1 may be written as a number, which is what YAML makes of them unquoted.",
+      "if": {
+        "type": "string",
+        "pattern": "^1; ?report="
+      },
+      "then": {
+        "maxLength": 2048,
+        "pattern": "^1; ?report=(https://[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+(:[1-9][0-9]{0,4})?(/[!-+\\--:<-~]*)?|/([!-+\\-.0-:<-~][!-+\\--:<-~]*)?)$"
+      },
+      "else": {
+        "enum": [
+          0,
+          1,
+          "0",
+          "1",
+          "1; mode=block"
+        ]
+      }
+    },
+    "content_security_policy": {
+      "$ref": "#/$defs/csp_policy"
+    },
+    "content_security_policy_report_only": {
+      "$ref": "#/$defs/csp_policy"
+    },
+    "permissions_policy": {
+      "type": "object",
+      "description": "Permissions-Policy as feature: allowlist. An empty list disables the feature, e.g. geolocation: []. AES writes the header as geolocation=(), camera=(self \"https://a.example.com\").",
+      "minProperties": 1,
+      "maxProperties": 128,
+      "propertyNames": {
+        "description": "A feature name: lowercase letters, digits and hyphens.",
+        "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
+        "maxLength": 64
+      },
+      "additionalProperties": {
+        "type": "array",
+        "description": "Who may use the feature: self, \"*\" (quoted, as YAML reads a bare * as an alias), or an https origin as a browser serializes it: lowercase, at least two DNS labels, an optional port, no path or trailing slash.",
+        "uniqueItems": true,
+        "maxItems": 64,
+        "items": {
+          "if": {
+            "enum": [
+              "self",
+              "*"
+            ]
+          },
+          "else": {
+            "type": "string",
+            "maxLength": 2048,
+            "pattern": "^https://[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+(:[1-9][0-9]{0,4})?$"
+          }
+        }
+      }
+    },
+    "x_robots_tag": {
+      "type": "object",
+      "description": "Crawler directives. AES writes the header as \"<user_agent>: <directives>, max-snippet: <n>, …\".",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "user_agent": {
+          "type": "string",
+          "description": "Limits the directives to one crawler, e.g. googlebot. Omitted means every crawler.",
+          "pattern": "^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$",
+          "maxLength": 64
+        },
+        "directives": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "all",
+              "noindex",
+              "nofollow",
+              "none",
+              "noarchive",
+              "nosnippet",
+              "notranslate",
+              "noimageindex",
+              "indexifembedded"
+            ]
+          }
+        },
+        "max_snippet": {
+          "type": "integer",
+          "minimum": -1,
+          "description": "Snippet length in characters; -1 means no limit."
+        },
+        "max_video_preview": {
+          "type": "integer",
+          "minimum": -1,
+          "description": "Video preview length in seconds; -1 means no limit."
+        },
+        "max_image_preview": {
+          "enum": [
+            "none",
+            "standard",
+            "large"
+          ]
+        },
+        "unavailable_after": {
+          "type": "string",
+          "description": "When the page drops out of search results: an ISO 8601 date (2027-04-25) or RFC 3339 timestamp.",
+          "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])(T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](\\.[0-9]+)?(Z|[+-]([01][0-9]|2[0-3]):[0-5][0-9]))?$"
+        }
+      },
+      "dependentSchemas": {
+        "user_agent": {
+          "description": "A user agent on its own would produce a header with no directives.",
+          "minProperties": 2
+        }
+      }
+    },
+    "access_control_allow_origin": {
+      "description": "\"*\", \"null\" or an https origin as a browser serializes it: lowercase, at least two DNS labels, an optional port, no path or trailing slash. One origin only, as the header allows.",
+      "if": {
+        "enum": [
+          "*",
+          "null"
+        ]
+      },
+      "else": {
+        "type": "string",
+        "maxLength": 2048,
+        "pattern": "^https://[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+(:[1-9][0-9]{0,4})?$"
+      }
+    },
+    "access_control_allow_methods": {
+      "type": "array",
+      "description": "The methods cross-origin requests may use. AES joins them with \", \".",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "GET",
+          "HEAD",
+          "POST",
+          "PUT",
+          "PATCH",
+          "DELETE",
+          "OPTIONS"
+        ]
+      }
+    },
+    "access_control_allow_headers": {
+      "type": "array",
+      "description": "The request headers cross-origin requests may send. AES joins them with \", \".",
+      "minItems": 1,
+      "maxItems": 64,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "description": "A header name: letters, digits, hyphens, underscores and dots.",
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$",
+        "maxLength": 256
+      }
+    },
+    "access_control_allow_credentials": {
+      "description": "Lets the response be read when the request carried credentials. Only true has a meaning; omit the header otherwise.",
+      "const": true
+    },
+    "hostname": {
+      "type": "string",
+      "maxLength": 253,
+      "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$"
+    },
+    "canonical_host": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "host"
+      ],
+      "properties": {
+        "host": {
+          "$ref": "#/$defs/hostname"
+        },
+        "aliases": {
+          "type": "array",
+          "description": "Hosts folded to host before matching.",
+          "minItems": 1,
+          "maxItems": 100,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/hostname"
+          }
+        }
+      }
+    },
+    "match_path": {
+      "type": "string",
+      "description": "A literal path, or one ending in /* (e.g. /blog/*, /*) with at most four segments before it, the deepest the edge matches. Written as the edge sees it: visible ASCII; no ?, #, |, \\ or other *; \" < > ^ ` { } escaped; escapes in uppercase hex and never of a letter, digit, -, ., _ or ~; no empty, . or .. segments.",
+      "maxLength": 512,
+      "allOf": [
+        {
+          "pattern": "^/([!$-)+-.0-;=@-\\[\\]_a-z~]+(/[!$-)+-.0-;=@-\\[\\]_a-z~]+)*/?|([!$-)+-.0-;=@-\\[\\]_a-z~]+/){0,4}\\*)?$"
+        },
+        {
+          "pattern": "^([^%]|%([01][0-9A-F]|2[0-9A-CF]|3[A-F]|40|5[B-E]|60|7[B-DF]|[89A-F][0-9A-F]))*$"
+        },
+        {
+          "pattern": "^(/(\\.{3,}|[^/]*[^./][^/]*)?)*$"
+        }
+      ]
+    },
+    "redirect_geo": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "country": {
+          "type": "string",
+          "pattern": "^[A-Z0-9]{2}$"
+        },
+        "region": {
+          "type": "string",
+          "pattern": "^[A-Z0-9]{1,3}$"
+        },
+        "lang": {
+          "type": "string",
+          "pattern": "^[a-z]{2,3}$"
+        }
+      },
+      "dependentRequired": {
+        "region": [
+          "country"
+        ]
+      }
+    },
+    "redirect_match": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "host": {
+          "anyOf": [
+            {
+              "const": "*"
+            },
+            {
+              "$ref": "#/$defs/hostname"
+            }
+          ]
+        },
+        "path": {
+          "$ref": "#/$defs/match_path"
+        },
+        "geo": {
+          "$ref": "#/$defs/redirect_geo"
+        }
+      },
+      "if": {
+        "required": [
+          "host"
+        ],
+        "properties": {
+          "host": {
+            "const": "*"
+          }
+        }
+      },
+      "then": {
+        "description": "Any-host needs a path, or it would match every request.",
+        "required": [
+          "path"
+        ]
+      }
+    },
+    "redirect_rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "match",
+        "status",
+        "target"
+      ],
+      "properties": {
+        "match": {
+          "$ref": "#/$defs/redirect_match"
+        },
+        "status": {
+          "enum": [
+            301,
+            302,
+            307,
+            308
+          ]
+        },
+        "target": {
+          "type": "string",
+          "description": "Relative (/...) or absolute http(s) URL. Tokens: $path, $wildcard, $prefix.",
+          "maxLength": 2048,
+          "allOf": [
+            {
+              "pattern": "^(/([^/\\\\$]|$)|https?://[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?(:[0-9]{1,5})?([/?#$]|$))"
+            },
+            {
+              "pattern": "^([!-#%-~]|\\$path|\\$wildcard|\\$prefix)*$"
+            },
+            {
+              "not": {
+                "pattern": "\\$(path|wildcard|prefix)[A-Za-z0-9_]"
+              }
+            }
+          ]
+        },
+        "set_cookie": {
+          "type": "array",
+          "description": "Set-Cookie values, one response header each.",
+          "minItems": 1,
+          "maxItems": 10,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/redirect_cookie"
+          }
+        }
+      },
+      "if": {
+        "required": [
+          "match"
+        ],
+        "properties": {
+          "match": {
+            "required": [
+              "path"
+            ],
+            "properties": {
+              "path": {
+                "pattern": "/\\*$"
+              }
+            }
+          }
+        }
+      },
+      "else": {
+        "description": "$wildcard and $prefix only have a value in a wildcard rule.",
+        "properties": {
+          "target": {
+            "not": {
+              "pattern": "\\$(wildcard|prefix)"
+            }
+          }
+        }
+      }
+    },
+    "redirect_cookie": {
+      "type": "string",
+      "description": "Set-Cookie value, plain text: name=value[; attributes].",
+      "maxLength": 2048,
+      "pattern": "^[!#$%&'*+.^_`|~0-9A-Za-z-]+=[ -~]*$"
+    },
+    "masking_match": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "host": {
+          "$ref": "#/$defs/hostname"
+        },
+        "path": {
+          "$ref": "#/$defs/match_path"
+        }
+      }
+    },
+    "masking_rewrite": {
+      "type": "string",
+      "description": "The upstream path, relative (/...) or a bare token. Tokens: $path (the full request path), $wildcard (the remainder after a /* prefix; the full path in a host-only mask), $prefix (the fixed part before /*). When set it alone builds the upstream path: mode, wp_admin and trailing_slash are ignored.",
+      "maxLength": 2048,
+      "allOf": [
+        {
+          "pattern": "^(/([^/\\\\$]|$)|\\$(path|wildcard|prefix))"
+        },
+        {
+          "pattern": "^([!-#%-~]|\\$path|\\$wildcard|\\$prefix)*$"
+        },
+        {
+          "not": {
+            "pattern": "\\$(path|wildcard|prefix)[A-Za-z0-9_]"
+          }
+        }
+      ]
+    },
+    "masking_rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "match",
+        "origin_host"
+      ],
+      "properties": {
+        "match": {
+          "$ref": "#/$defs/masking_match"
+        },
+        "origin_host": {
+          "$ref": "#/$defs/hostname"
+        },
+        "mode": {
+          "type": "string",
+          "description": "How the matched prefix is treated in the upstream path. Omitted means passthrough. Ignored when rewrite is set.",
+          "enum": [
+            "passthrough",
+            "prefix-strip",
+            "conditional-prefix-strip"
+          ]
+        },
+        "rewrite": {
+          "$ref": "#/$defs/masking_rewrite"
+        },
+        "origin": {
+          "type": "string",
+          "description": "What kind of origin origin_host is. Omitted means pantheon.",
+          "enum": [
+            "pantheon",
+            "external",
+            "decoupled-fastly",
+            "decoupled-cloudflare"
+          ]
+        },
+        "backchannel": {
+          "type": "boolean",
+          "description": "Send the Pantheon backchannel headers to the origin (Worker field bc). Omitted means false."
+        },
+        "wp_admin": {
+          "type": "boolean",
+          "description": "Treat the origin as WordPress and keep wp-admin requests on it (Worker field wpadmin). Omitted means false. Ignored when rewrite is set."
+        },
+        "trailing_slash": {
+          "type": "boolean",
+          "description": "Add a trailing slash to the upstream path (Worker field tslash). Omitted means false. Ignored when rewrite is set."
+        },
+        "drop_query": {
+          "type": "boolean",
+          "description": "Drop the visitor query string before it reaches the origin (Worker field qsr). Omitted means false."
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "match"
+            ],
+            "properties": {
+              "match": {
+                "required": [
+                  "path"
+                ],
+                "properties": {
+                  "path": {
+                    "not": {
+                      "pattern": "/\\*$"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "description": "In an exact mask both $wildcard and $prefix are empty.",
+            "properties": {
+              "rewrite": {
+                "not": {
+                  "pattern": "\\$(wildcard|prefix)"
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "match"
+            ],
+            "properties": {
+              "match": {
+                "not": {
+                  "required": [
+                    "path"
+                  ]
+                }
+              }
+            }
+          },
+          "then": {
+            "description": "A host-only mask has no prefix; $wildcard is the full path.",
+            "properties": {
+              "rewrite": {
+                "not": {
+                  "pattern": "\\$prefix"
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "match"
+            ],
+            "properties": {
+              "match": {
+                "required": [
+                  "path"
+                ],
+                "properties": {
+                  "path": {
+                    "const": "/*"
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "description": "A whole-site mask has no prefix: $prefix is empty, so it could only rebuild a protocol-relative path.",
+            "properties": {
+              "rewrite": {
+                "not": {
+                  "pattern": "\\$prefix"
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "backchannel"
+            ],
+            "properties": {
+              "backchannel": {
+                "const": true
+              }
+            }
+          },
+          "then": {
+            "description": "Backchannel headers are only sent to a Pantheon origin.",
+            "properties": {
+              "origin": {
+                "const": "pantheon"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "drop_query"
+            ],
+            "properties": {
+              "drop_query": {
+                "const": true
+              }
+            }
+          },
+          "then": {
+            "description": "The visitor query is only dropped when a rewrite builds the upstream path.",
+            "required": [
+              "rewrite"
+            ]
+          }
+        }
+      ]
+    }
+  }
+}
