@@ -925,7 +925,8 @@
       "additionalProperties": false,
       "required": [
         "match",
-        "origin_host"
+        "origin_host",
+        "origin"
       ],
       "properties": {
         "match": {
@@ -948,29 +949,25 @@
         },
         "origin": {
           "type": "string",
-          "description": "What kind of origin origin_host is. Omitted means pantheon.",
-          "enum": [
-            "pantheon",
-            "external",
-            "decoupled-fastly",
-            "decoupled-cloudflare"
-          ]
+          "description": "What kind of origin origin_host is. Required, and external is the only kind accepted.",
+          "const": "external"
         },
         "backchannel": {
           "type": "boolean",
-          "description": "Send the Pantheon backchannel headers to the origin (Worker field bc). Omitted means false."
+          "const": false,
+          "description": "Send the Pantheon backchannel headers to the origin. Omitted means false. Only false is accepted: the headers are only sent to a pantheon origin, which is not available."
         },
         "wp_admin": {
           "type": "boolean",
-          "description": "Treat the origin as WordPress and keep wp-admin requests on it (Worker field wpadmin). Omitted means false. Ignored when rewrite is set."
+          "description": "Treat the origin as WordPress and keep wp-admin requests on it. Omitted means false. Ignored when rewrite is set."
         },
         "trailing_slash": {
           "type": "boolean",
-          "description": "Add a trailing slash to the upstream path (Worker field tslash). Omitted means false. Ignored when rewrite is set."
+          "description": "Add a trailing slash to the upstream path. Omitted means false. Ignored when rewrite is set."
         },
         "drop_query": {
           "type": "boolean",
-          "description": "Drop the visitor query string before it reaches the origin (Worker field qsr). Omitted means false."
+          "description": "Drop the visitor query string before it reaches the origin. Omitted means false."
         }
       },
       "allOf": [
@@ -1056,26 +1053,6 @@
                 "not": {
                   "pattern": "\\$prefix"
                 }
-              }
-            }
-          }
-        },
-        {
-          "if": {
-            "required": [
-              "backchannel"
-            ],
-            "properties": {
-              "backchannel": {
-                "const": true
-              }
-            }
-          },
-          "then": {
-            "description": "Backchannel headers are only sent to a Pantheon origin.",
-            "properties": {
-              "origin": {
-                "const": "pantheon"
               }
             }
           }
